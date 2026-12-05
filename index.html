@@ -1034,14 +1034,37 @@ function initStudio() {
 
   // Room label & teleport definitions in Three.js (x, z) metres
   const ROOM_INFOS = [
-    { id: "dining", label: "飯廳 DINING", sub: "2400 × 5680", x: 1.20, z: 1.50, eye: [1.15, 0.85], look: [1.20, 4.50] },
-    { id: "living", label: "客廳 LIVING", sub: "2400 × 5680", x: 1.20, z: 4.50, eye: [1.14, 2.65], look: [1.30, 5.85] },
-    { id: "kitchen", label: "廚房 KITCHEN", sub: "1600 × 2350", x: -0.90, z: 2.48, eye: [-0.22, 1.72], look: [-1.45, 3.05] },
-    { id: "bathroom", label: "浴室 BATH", sub: "1550 × 2050", x: 3.26, z: 1.30, eye: [2.90, 2.38], look: [3.55, 0.95] },
-    { id: "bedroom_1", label: "睡房 1 BED 1", sub: "2100 × 2305", x: 3.65, z: 4.52, eye: [3.10, 3.70], look: [4.20, 5.20] },
-    { id: "master", label: "主人房 MASTER", sub: "L形 8.23 m²", x: 5.85, z: 3.35, eye: [4.15, 2.85], look: [6.40, 3.55] },
-    { id: "balcony", label: "露台 BAL / U.P.", sub: "3499 寬組件", x: 1.36, z: 6.55, eye: [1.55, 6.18], look: [0.25, 7.25] },
+    { id: "dining", label: "飯廳 DINING", sub: "2400 × 2400 mm", x: 1.20, z: 1.35, eye: [1.15, 0.85], look: [1.20, 4.50] },
+    { id: "living", label: "客廳 LIVING", sub: "2400 × 2380 (全廳 5680)", x: 1.20, z: 4.50, eye: [1.14, 2.65], look: [1.30, 5.85] },
+    { id: "kitchen", label: "廚房 KITCHEN", sub: "1600 × 2350 mm", x: -0.90, z: 2.48, eye: [-0.22, 1.72], look: [-1.45, 3.05] },
+    { id: "bathroom", label: "浴室 TOILET", sub: "1550 × 2050 mm", x: 3.26, z: 1.30, eye: [2.90, 2.38], look: [3.55, 0.95] },
+    { id: "bedroom_1", label: "睡房 1 BED 1", sub: "2100 × 2305 mm", x: 3.65, z: 4.52, eye: [3.10, 3.70], look: [4.20, 5.20] },
+    { id: "master", label: "主人房 MAIN BED", sub: "2150/2810 × 3130 mm", x: 5.85, z: 3.35, eye: [4.15, 2.85], look: [6.40, 3.55] },
+    { id: "balcony", label: "露台 BAL / U.P.", sub: "2219 × 1550 mm", x: 1.36, z: 6.58, eye: [1.55, 6.18], look: [0.25, 7.25] },
     { id: "entrance", label: "玄關", sub: "", x: 0.65, z: 0.40, eye: [0.60, 0.45], look: [1.30, 4.80], hideLabel: true }
+  ];
+
+  // Architectural 2D Plan dimension lines (x1, z1, x2, z2 in metres, verified mm label)
+  const PLAN_DIM_LINES = [
+    // Living & Dining (2400 W x 5680 L; East wall 2400 + 900 + 2380)
+    { x1: 0.00, z1: -0.42, x2: 2.40, z2: -0.42, text: "2400" },
+    { x1: 0.14, z1: 0.00,  x2: 0.14, z2: 5.68,  text: "5680" },
+    { x1: 2.26, z1: 3.30,  x2: 2.26, z2: 5.68,  text: "2380", subtle: true },
+    // Kitchen (1600 W x 2350 L)
+    { x1: -1.70, z1: 0.98, x2: -0.10, z2: 0.98, text: "1600" },
+    { x1: -2.14, z1: 1.30, x2: -2.14, z2: 3.65, text: "2350" },
+    // Toilet / Bathroom (1550 W x 2050 L)
+    { x1: 2.475, z1: -0.06, x2: 4.025, z2: -0.06, text: "1550" },
+    { x1: 2.60,  z1: 0.275, x2: 2.60,  z2: 2.325, text: "2050" },
+    // Bedroom 1 (2100 W x 2305 L)
+    { x1: 2.60, z1: 6.06,  x2: 4.70, z2: 6.06,  text: "2100" },
+    { x1: 2.74, z1: 3.375, x2: 2.74, z2: 5.68,  text: "2305" },
+    // Main Bedroom (L-shape: 2810 N / 2150 S x 3130 E)
+    { x1: 4.115, z1: 1.34, x2: 6.925, z2: 1.34, text: "2810" },
+    { x1: 4.775, z1: 5.26, x2: 6.925, z2: 5.26, text: "2150" },
+    { x1: 7.36,  z1: 1.80, x2: 7.36,  z2: 4.93, text: "3130" },
+    // Balcony usable deck width (2219 W)
+    { x1: 0.25, z1: 7.62, x2: 2.47, z2: 7.62, text: "2219", subtle: true }
   ];
 
   // State
@@ -3703,6 +3726,50 @@ function initStudio() {
       return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h];
     }
 
+    // Architectural W x L dimension lines in 2D Plan mode
+    if (state.showLabels && state.mode === "plan") {
+      hudCtx.textAlign = "center";
+      hudCtx.textBaseline = "middle";
+      for (const dim of PLAN_DIM_LINES) {
+        const a = projectToScreen(dim.x1, 0.06, dim.z1);
+        const b = projectToScreen(dim.x2, 0.06, dim.z2);
+        if (!a || !b) continue;
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const pxLen = Math.hypot(dx, dy);
+        if (pxLen < 24) continue;
+        const nx = -dy / pxLen, ny = dx / pxLen;
+        const tick = 4.5;
+
+        // Dimension line + end ticks
+        hudCtx.strokeStyle = dim.subtle ? "rgba(42, 92, 78, 0.55)" : "rgba(24, 82, 66, 0.82)";
+        hudCtx.lineWidth = dim.subtle ? 1.0 : 1.25;
+        hudCtx.beginPath();
+        hudCtx.moveTo(a[0], a[1]);
+        hudCtx.lineTo(b[0], b[1]);
+        hudCtx.moveTo(a[0] - nx * tick, a[1] - ny * tick);
+        hudCtx.lineTo(a[0] + nx * tick, a[1] + ny * tick);
+        hudCtx.moveTo(b[0] - nx * tick, b[1] - ny * tick);
+        hudCtx.lineTo(b[0] + nx * tick, b[1] + ny * tick);
+        hudCtx.stroke();
+
+        // Crisp pill callout in center of dimension line
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        hudCtx.font = "700 10.5px -apple-system, BlinkMacSystemFont, monospace";
+        const tw = hudCtx.measureText(dim.text).width + 8;
+        const th = 15;
+        hudCtx.fillStyle = "rgba(248, 250, 247, 0.92)";
+        hudCtx.beginPath();
+        if (hudCtx.roundRect) hudCtx.roundRect(mx - tw / 2, my - th / 2, tw, th, 4);
+        else hudCtx.rect(mx - tw / 2, my - th / 2, tw, th);
+        hudCtx.fill();
+        hudCtx.strokeStyle = dim.subtle ? "rgba(42, 92, 78, 0.35)" : "rgba(24, 82, 66, 0.55)";
+        hudCtx.lineWidth = 0.9;
+        hudCtx.stroke();
+        hudCtx.fillStyle = dim.subtle ? "#3e6257" : "#124235";
+        hudCtx.fillText(dim.text, mx, my + 0.5);
+      }
+    }
+
     if (state.showLabels && state.mode !== "walk") {
       hudCtx.textAlign = "center";
       hudCtx.textBaseline = "middle";
@@ -3712,14 +3779,14 @@ function initStudio() {
         if (!pt) continue;
         hudCtx.font = "700 12px -apple-system, BlinkMacSystemFont, 'PingFang HK', sans-serif";
         hudCtx.lineWidth = 3.5;
-        hudCtx.strokeStyle = "rgba(250, 251, 247, 0.88)";
+        hudCtx.strokeStyle = "rgba(250, 251, 247, 0.90)";
         hudCtx.strokeText(rm.label, pt[0], pt[1]);
         hudCtx.fillStyle = "#1a3c32";
         hudCtx.fillText(rm.label, pt[0], pt[1]);
         if (rm.sub) {
           hudCtx.font = "600 10px -apple-system, sans-serif";
           hudCtx.strokeText(rm.sub, pt[0], pt[1] + 14);
-          hudCtx.fillStyle = "#526860";
+          hudCtx.fillStyle = "#3f5b52";
           hudCtx.fillText(rm.sub, pt[0], pt[1] + 14);
         }
       }
