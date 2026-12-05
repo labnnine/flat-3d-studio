@@ -578,7 +578,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   }
   .mobile-edit .btn { flex: 1 0 auto; min-width: 44px; justify-content: center; padding: 5px 7px; }
   .mobile-edit .active, .mobile-edit .primary { background: #234f42; color: #fff; border-color: #234f42; }
+  .mobile-edit .danger { color: #b91c1c; border-color: #efc4c4; background: #fff5f5; }
+  .mobile-edit .danger:active { background: #fde2e2; }
   .mobile-edit button:disabled { opacity: .48; }
+  .sidebar .placed-del-btn { flex: 0 0 auto; min-width: 40px; min-height: 36px; padding: 4px 8px; }
   .app[data-mobile-panel] :is(.mobile-edit,.mobile-walk) { visibility: hidden; }
   .toast { top: 69px; bottom: auto; border-radius: 10px; width: max-content; max-width: calc(100% - 24px); }
   .viewport:has(.mobile-edit:not([hidden])) .toast { top: auto; bottom: 99px; }
@@ -647,6 +650,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         <button class="btn" id="mobile-move" type="button" aria-pressed="false">移動 Move</button>
         <button class="btn" id="mobile-rotate" type="button" aria-label="Rotate 90 degrees">↻ 90°</button>
         <button class="btn" id="mobile-undo" type="button">復原 Undo</button>
+        <button class="btn danger" id="mobile-delete" type="button" aria-label="Delete item">🗑️ 刪除</button>
         <button class="btn primary" id="mobile-done" type="button">關閉 Close</button>
       </div>
       <div id="mobile-walk" class="mobile-walk mobile-only" hidden>
@@ -4063,11 +4067,21 @@ function initStudio() {
         const row = document.createElement("div");
         row.className = "placed-row" + (rec.uid === state.selectedId ? " selected" : "") + ((rec.wallCollision || rec.itemCollision) ? " colliding" : "");
         row.innerHTML = `
-          <div style="min-width:0;">
+          <div style="min-width:0;flex:1;">
             <div class="placed-name">${escapeHtml(rec.label || (cat && cat.name) || rec.catalogId)}${rec.locked ? " 🔒" : ""}</div>
             <div class="placed-meta">X ${Math.round(rec.x * 1000)} · Y ${Math.round(rec.z * 1000)} · Z ${Math.round(rec.elevationMm || 0)} mm</div>
           </div>
+          ${rec.locked ? "" : `<button type="button" class="btn sm danger placed-del-btn" title="刪除" aria-label="刪除 ${escapeHtml(rec.label || (cat && cat.name) || rec.catalogId)}">🗑️</button>`}
         `;
+        const delBtn = row.querySelector(".placed-del-btn");
+        if (delBtn) {
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const label = rec.label || (cat && cat.name) || rec.catalogId;
+            removePlacedItem(rec.uid);
+            showToast("🗑️ 已刪除：" + label);
+          });
+        }
         row.addEventListener("click", () => selectItem(rec.uid === state.selectedId ? null : rec.uid, false));
         list.appendChild(row);
       }
@@ -4670,6 +4684,8 @@ function initStudio() {
     }
     byId("mobile-move").disabled = !!rec?.locked;
     byId("mobile-rotate").disabled = !!rec?.locked;
+    const delBtn = byId("mobile-delete");
+    if (delBtn) delBtn.disabled = !rec || !!rec.locked;
     byId("mobile-undo").disabled = !rec || rec.locked ||
       (!(moveStart && poseChanged(rec, moveStart)) && undoMove?.uid !== rec.uid);
     byId("mobile-move").setAttribute("aria-pressed", String(!!moveStart));
@@ -4955,6 +4971,15 @@ function initStudio() {
     rotateSelected(90);
     if (poseChanged(rec, pose) && !moveStart) undoMove = {uid:rec.uid, pose};
     refreshMobile();
+  });
+  byId("mobile-delete")?.addEventListener("click", () => {
+    const rec = currentItem();
+    if (!rec || rec.locked) return;
+    const label = rec.label || rec.catalogId;
+    moveStart = null;
+    if (undoMove?.uid === rec.uid) undoMove = null;
+    removePlacedItem(rec.uid);
+    showToast("🗑️ 已刪除：" + label);
   });
   byId("mobile-undo").addEventListener("click", () => {
     const rec = currentItem();
